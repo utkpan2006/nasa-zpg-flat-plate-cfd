@@ -2,13 +2,13 @@
 
 # Zero-Pressure-Gradient Flat Plate Validation
 
-**2D RANS validation of a smooth flat plate in ANSYS Fluent: wall-function-range $k\text{-}\omega$ SST versus sublayer-resolved Transition SST**
+**2D RANS validation of a smooth flat plate in ANSYS Fluent, following the CFD Support / NASA TMR flat-plate benchmark: wall-function $k\text{-}\omega$ SST versus sublayer-resolved Transition SST**
 
 ![Solver](https://img.shields.io/badge/Solver-ANSYS%20Fluent-ffb71b?style=flat-square)
 ![Models](https://img.shields.io/badge/Models-k--ω%20SST%20%7C%20Transition%20SST-informational?style=flat-square)
 ![Post-processing](https://img.shields.io/badge/Post--processing-MATLAB-orange?style=flat-square)
 ![Re](https://img.shields.io/badge/Re__L-6.67×10⁶-lightgrey?style=flat-square)
-![Reference](https://img.shields.io/badge/Reference-NASA%20TMR-blue?style=flat-square)
+![Reference](https://img.shields.io/badge/Reference-NASA%20TMR%20%2B%20TCFD%20benchmark-blue?style=flat-square)
 
 </div>
 
@@ -16,22 +16,37 @@
 
 ## Overview
 
-This repository documents a 2D steady-state RANS study of incompressible flow over a smooth **zero-pressure-gradient flat plate** ($U_\infty = 50$ m/s, $Re_L = 6.67 \times 10^6$). Results are compared with the NASA Turbulence Modeling Resource (TMR) [2D Zero Pressure Gradient Flat Plate Verification Case](https://tmbwg.github.io/turbmodels/flatplate.html) and with classical boundary-layer theory.
+This repository documents a 2D steady-state RANS study of incompressible flow over a smooth **zero-pressure-gradient flat plate** ($U_\infty = 50$ m/s, $Re_L = 6.67 \times 10^6$). The case is based on the NASA Turbulence Modeling Resource (TMR) [2D Zero Pressure Gradient Flat Plate Verification Case](https://tmbwg.github.io/turbmodels/flatplate.html) and follows the setup of the CFD Support benchmark *"NASA Turbulent Flat Plate Validation Benchmark using TCFD"*, which uses the same freestream speed, fluid properties and grid resolutions. Results are compared with classical boundary-layer theory: the Blasius laminar solution, White's turbulent skin-friction correlation and the law of the wall.
 
 The goal is to compare two near-wall meshing and turbulence modeling approaches:
 
 | Case | Approach | Grid | Near-wall $y^+$ | Turbulence model |
 |:---:|---|:---:|:---:|---|
-| **1** | Turbulent baseline | $200 \times 50$ (10,000 cells) | ≈ 15 | $k\text{-}\omega$ SST (2-equation) |
+| **1** | Wall-function baseline | $200 \times 50$ (10,000 cells) | ≈ 15 | $k\text{-}\omega$ SST (2-equation) |
 | **2** | Sublayer-resolved transition study | $200 \times 400$ (80,000 cells) | < 0.05 | Transition SST, $\gamma\text{-}Re_\theta$ (4-equation) |
 
 Case 2 resolves the viscous sublayer and captures natural laminar-to-turbulent transition.
+
+### Relation to the reference benchmark
+
+| Item | CFD Support / TCFD benchmark | This study |
+|---|---|---|
+| Solver | TCFD (OpenFOAM-based) | ANSYS Fluent |
+| Flow | Incompressible, 50 m/s, air | Incompressible, 50 m/s, air |
+| Fluid properties | $\rho = 1.2$ kg/m³, $\mu = 1.8 \times 10^{-5}$ Pa·s | $\rho = 1.2$ kg/m³, $\mu = 1.8 \times 10^{-5}$ Pa·s |
+| Plate | 2 m long, starting at $x = 0$, symmetry upstream | 2 m long, starting at $x = 0$, 0.33 m symmetry upstream |
+| Grids | $200 \times 50$ and $200 \times 400$ | $200 \times 50$ and $200 \times 400$ |
+| Near-wall $y^+$ (coarse / fine) | ≈ 100 / ≈ 0.3 | ≈ 15 / < 0.05 |
+| Case 1 model | $k\text{-}\omega$ SST with wall functions | $k\text{-}\omega$ SST |
+| Case 2 model | v2f, low-Re | Transition SST ($\gamma\text{-}Re_\theta$) |
+
+Because Case 2 uses Transition SST rather than v2f, differences from the reference in the transitional region are expected.
 
 ## Key findings
 
 | Quantity | Case 1 ($k\text{-}\omega$ SST) | Case 2 (Transition SST) |
 |---|---|---|
-| $C_f$ versus $Re_x$ | Follows the White turbulent correlation along the whole plate, down to $C_f \approx 0.0025$ at $Re_x = 6.67 \times 10^6$ | Follows Blasius laminar solution up to $Re_x \approx 2.7 \times 10^6$, then transitions and joins the turbulent curve |
+| $C_f$ versus $Re_x$ | Follows the White turbulent correlation along the whole plate, down to $C_f \approx 0.0025$ at $Re_x = 6.67 \times 10^6$ | Follows the Blasius laminar solution up to $Re_x \approx 2.7 \times 10^6$, then transitions and joins the turbulent curve |
 | Boundary-layer profile | n/a | Captures sublayer, buffer layer, log-law and wake region at $Re_\theta \approx 10{,}000$ |
 
 ---
@@ -106,6 +121,23 @@ Extracted at $x_{\text{plate}} = 1.55$ m ($Re_\theta \approx 10{,}000$), the $20
 
 ---
 
+## Repository structure
+
+```
+nasa-zpg-flat-plate-cfd/
+├── README.md
+├── data/                            # Fluent .xy exports: wall shear and BL profiles
+├── scripts/
+│   └── validate_flat_plate.m        # parses .xy data, plots against analytical curves
+└── results/
+    ├── mesh_for_k-W(SST).png
+    ├── mesh_for_low_Re.png
+    ├── velocity_contour_for_k-W(SST).png
+    ├── velocity_contour_for_low_Re.png
+    ├── Cf_vs_Re_validation.png
+    └── uplus_vs_yplus_validation.png
+```
+
 ## How to reproduce
 
 1. Build the two structured grids ($200 \times 50$ and $200 \times 400$) for the domain above.
@@ -116,9 +148,10 @@ Extracted at $x_{\text{plate}} = 1.55$ m ($Re_\theta \approx 10{,}000$), the $20
 
 ## References
 
-1. NASA Turbulence Modeling Resource, [2D Zero Pressure Gradient Flat Plate Verification Case](https://tmbwg.github.io/turbmodels/flatplate.html).
-2. White, F. M., *Viscous Fluid Flow*, turbulent flat-plate skin friction correlation.
-3. Blasius laminar flat-plate solution, $C_f = 0.664 / \sqrt{Re_x}$.
+1. CFD Support Ltd., *NASA Turbulent Flat Plate Validation Benchmark using TCFD*, benchmark report (reference setup for this study).
+2. NASA Turbulence Modeling Resource, [2D Zero Pressure Gradient Flat Plate Verification Case](https://tmbwg.github.io/turbmodels/flatplate.html).
+3. White, F. M., *Fluid Mechanics*, McGraw-Hill, 2011, turbulent flat-plate skin friction correlation.
+4. Blasius laminar flat-plate solution, $C_f = 0.664 / \sqrt{Re_x}$.
 
 ## Author
 
